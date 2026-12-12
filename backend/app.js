@@ -12,6 +12,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { body, validationResult } = require('express-validator');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
@@ -46,7 +47,16 @@ app.use(limiter);
 const auth = require('./middleware/auth');
 
 // 注册路由
-app.post('/api/auth/register', async (req, res) => {
+app.post('/api/auth/register', [
+  body('username').trim().isLength({ min: 2, max: 20 }).withMessage('用户名长度需在2到20个字符之间'),
+  body('email').trim().isEmail().withMessage('请输入正确的邮箱格式'),
+  body('password').isLength({ min: 6 }).withMessage('密码长度不能少于6个字符')
+], async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
+
   const { username, email, password } = req.body;
   
   try {
@@ -124,14 +134,4 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: '服务器内部错误' });
 });
 
-// 启动服务器
-sequelize.sync()
-  .then(() => {
-    app.listen(3001, () => {
-      console.log('服务器运行在 http://localhost:3001');
-    });
-  })
-  .catch((error) => {
-    console.error('无法连接数据库:', error);
-    process.exit(1);
-  });
+module.exports = app;

@@ -92,6 +92,57 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
+// 导出事件为Excel
+router.get('/export', auth, async (req, res) => {
+  const { keyword, type, status } = req.query;
+
+  try {
+    const where = { userId: req.user.userId };
+
+    if (keyword) {
+      where[Op.or] = [
+        { title: { [Op.like]: `%${keyword}%` } },
+        { content: { [Op.like]: `%${keyword}%` } }
+      ];
+    }
+
+    if (type) {
+      where.typeLevel1 = type;
+    }
+
+    if (status) {
+      where.status = status;
+    }
+
+    const events = await Event.findAll({ where });
+
+    const data = events.map(event => ({
+      标题: event.title,
+      一级分类: event.typeLevel1,
+      二级分类: event.typeLevel2 || '',
+      三级分类: event.typeLevel3 || '',
+      开始日期: event.startDate,
+      结束日期: event.endDate || '',
+      状态: event.status,
+      内容: event.content || '',
+      结果: event.result || ''
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, '事件列表');
+
+    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
+
+    res.setHeader('Content-Disposition', `attachment; filename=events_${new Date().toISOString().split('T')[0]}.xlsx`);
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.send(buffer);
+  } catch (error) {
+    console.error('导出事件失败:', error);
+    res.status(500).json({ message: '导出事件失败' });
+  }
+});
+
 // 获取事件详情
 router.get('/:id', auth, async (req, res) => {
   try {
@@ -363,57 +414,6 @@ router.post('/batch-delete', auth, async (req, res) => {
   } catch (error) {
     console.error('批量删除事件失败:', error);
     res.status(500).json({ message: '批量删除事件失败' });
-  }
-});
-
-// 导出事件为Excel
-router.get('/export', auth, async (req, res) => {
-  const { keyword, type, status } = req.query;
-
-  try {
-    const where = { userId: req.user.userId };
-
-    if (keyword) {
-      where[Op.or] = [
-        { title: { [Op.like]: `%${keyword}%` } },
-        { content: { [Op.like]: `%${keyword}%` } }
-      ];
-    }
-
-    if (type) {
-      where.typeLevel1 = type;
-    }
-
-    if (status) {
-      where.status = status;
-    }
-
-    const events = await Event.findAll({ where });
-
-    const data = events.map(event => ({
-      标题: event.title,
-      一级分类: event.typeLevel1,
-      二级分类: event.typeLevel2 || '',
-      三级分类: event.typeLevel3 || '',
-      开始日期: event.startDate,
-      结束日期: event.endDate || '',
-      状态: event.status,
-      内容: event.content || '',
-      结果: event.result || ''
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, '事件列表');
-
-    const buffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' });
-
-    res.setHeader('Content-Disposition', `attachment; filename=events_${new Date().toISOString().split('T')[0]}.xlsx`);
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.send(buffer);
-  } catch (error) {
-    console.error('导出事件失败:', error);
-    res.status(500).json({ message: '导出事件失败' });
   }
 });
 

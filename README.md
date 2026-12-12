@@ -82,21 +82,19 @@ mysql -u your_username -p < backend/config/create_database.sql
 
 #### 3. 配置后端
 
-复制数据库配置模板并修改：
+复制环境变量模板并填入真实值：
 
 ```bash
-cp backend/config/database.example.js backend/config/database.js
+# Linux / macOS
+cp backend/.env.example backend/.env
+
+# Windows（CMD）
+copy backend\.env.example backend\.env
 ```
 
-编辑 `backend/config/database.js`，填入你的数据库凭据。
+编辑 `backend/.env`，填入数据库凭据、JWT_SECRET、AI_ENCRYPT_KEY 等（模板内有每个变量的说明与生成命令）。
 
-创建 `.env` 文件：
-
-```bash
-JWT_SECRET=your-jwt-secret-key
-```
-
-> **重要**：请务必修改 `JWT_SECRET` 为一个安全的随机字符串。
+> **重要**：请务必修改 `JWT_SECRET` 为一个安全的随机字符串；`AI_ENCRYPT_KEY` 用于加密存储的 AI 配置 Key，更换会导致已保存的 Key 无法解密。
 
 #### 4. 安装依赖并启动
 
@@ -120,6 +118,23 @@ npm run dev
 
 前端开发服务器将运行在 `http://localhost:5173`
 
+## 自动化测试
+
+后端内置 96 条测试用例（管理员权限、认证生命周期、AI 跨用户隔离、事件 CRUD、Key 加解密、LLM 流式协议等），数据库使用 sqlite 内存库，**不会触碰真实数据，可在任何平台直接运行**：
+
+```bash
+cd backend
+npm test
+```
+
+推送代码到 GitHub 后，CI（GitHub Actions）会自动运行后端测试与前端类型检查。
+
+## 跨平台说明
+
+- 测试脚本使用 `cross-env` 包裹环境变量，Windows CMD/PowerShell 与 Linux/macOS 通用
+- `.gitattributes` 已统一换行符为 LF，避免 Windows checkout 产生 CRLF 差异
+- 代码无平台相关路径依赖；`npm start` 通过 `backend/server.js` 启动
+
 ## 环境变量
 
 ### 后端 (.env)
@@ -127,6 +142,11 @@ npm run dev
 | 变量名 | 说明 | 必需 |
 |--------|------|------|
 | `JWT_SECRET` | JWT 签名密钥 | ✅ |
+| `CLOUDSQLPUB_DB_*` | MySQL 连接配置（host/port/user/password/name） | ✅ |
+| `AI_ENCRYPT_KEY` | AI 配置 Key 加密密钥（64 位 hex，模板内有生成命令） | ✅ |
+| `R2_*` | Cloudflare R2 对象存储配置（图片上传用） | 可选 |
+
+完整模板与逐项说明见 `backend/.env.example`。
 
 ### 前端 (.env)
 

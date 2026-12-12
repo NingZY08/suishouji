@@ -1,26 +1,12 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# 统一换行符为 LF，保证测试脚本与代码在 Windows/macOS/Linux 行为一致
+* text=auto eol=lf
 
-# Explicitly declare text files you want to always be normalized and converted to native line endings on checkout.
-*.js text eol=lf
-*.ts text eol=lf
-*.vue text eol=lf
-*.jsx text eol=lf
-*.tsx text eol=lf
-*.css text eol=lf
-*.scss text eol=lf
-*.json text eol=lf
-*.html text eol=lf
-*.md text eol=lf
-*.sql text eol=lf
+# Windows 批处理脚本必须保持 CRLF（当前仓库无，预留规则）
+*.bat text eol=crlf
 
-# Denote all files that are truly binary and should not be modified.
+# 二进制文件不做任何转换
 *.png binary
 *.jpg binary
-*.jpeg binary
 *.gif binary
 *.ico binary
-*.woff binary
-*.woff2 binary
-*.ttf binary
-*.eot binary
+*.xlsx binary

@@ -1,4 +1,5 @@
 const request = require('supertest');
+const XLSX = require('xlsx');
 const app = require('../app');
 const sequelize = require('../config/database');
 const { Event, Category, File } = require('../models');
@@ -291,15 +292,29 @@ describe('事件分类关联与导出', () => {
   });
 
   it('Excel 导出返回 xlsx 响应', async () => {
+    // xlsx 是二进制响应，supertest 默认按 JSON 解析会得到空对象，
+    // 需开启 buffer 并用自定义解析器把响应体收集为 Buffer
     const res = await request(app)
       .get('/api/events/export')
       .query({ keyword: '周报' })
-      .set('Authorization', `Bearer ${tokenA}`);
+      .set('Authorization', `Bearer ${tokenA}`)
+      .buffer(true)
+      .parse((res, callback) => {
+        const chunks = [];
+        res.on('data', (chunk) => chunks.push(chunk));
+        res.on('end', () => callback(null, Buffer.concat(chunks)));
+      });
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toContain('spreadsheetml');
     expect(res.headers['content-disposition']).toContain('attachment');
     expect(res.headers['content-disposition']).toContain('.xlsx');
     expect(res.body.length).toBeGreaterThan(0);
+
+    // 进一步验证导出内容确实是合法的 xlsx 且包含目标事件
+    const wb = XLSX.read(res.body, { type: 'buffer' });
+    const sheet = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+    expect(sheet.length).toBeGreaterThan(0);
+    expect(JSON.stringify(sheet)).toContain('周报');
   });
 });
